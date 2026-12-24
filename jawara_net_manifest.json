@@ -1,25 +1,25 @@
 {
-  "name": "Jawara Net - By: Pt Data Buana Nusantara",
-  "short_name": "Jawara Net",
-  "description": "Aplikasi Manajemen Tagihan Internet Jawara Net - By: Pt Data Buana Nusantara",
-  "start_url": "/",
-  "scope": "/",
-  "display": "standalone",
-  "background_color": "#0f172a",
-  "theme_color": "#2563eb",
-  "orientation": "portrait",
-  "icons": [
-    {
-      "src": "https://placehold.co/192x192/2563eb/ffffff/png?text=JN",
-      "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "https://placehold.co/512x512/2563eb/ffffff/png?text=JN",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any maskable"
-    }
-  ]
+"name": "Jawara Net - By: Pt Data Buana Nusantara",
+"short_name": "Jawara Net",
+"description": "Aplikasi Manajemen Tagihan Internet Jawara Net - By: Pt Data Buana Nusantara",
+"start_url": "/jawarane",
+"background_color": "#0f172a",
+"theme_color": "#2563eb",
+"orientation": "portrait",
+"icons": \[
+{
+"src": "https://placehold.co/192x192/2563eb/ffffff/png?text=JN",
+"sizes": "192x192",
+"type": "image/png",
+"purpose": "any"
+},
+{
+"src": "https://placehold.co/512x512/2563eb/ffffff/png?text=JN",
+"sizes": "512x512",
+"type": "image/png",
+"purpose": "any maskable"
 }
+\]
+}et/",
+"scope": "/jawaranet/",
+"display": "standalon
