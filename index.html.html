@@ -1,0 +1,2236 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#2563eb">
+    <meta name="description" content="Aplikasi Manajemen Tagihan Internet Jawara Net - By: Pt Data Buana Nusantara">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Jawara Net">
+    <link rel="manifest" href="manifest.json">
+    <title>Jawara Net - By: Pt Data Buana Nusantara</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons CDN -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif']
+                    }
+                }
+            }
+        };
+    </script>
+
+    <style>
+        /* Animasi halus untuk modal & toast */
+        .fade-in {
+            animation: fadeIn 0.2s ease-out forwards;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.97); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        /* Pengaturan Print: Struk Thermal 80mm & Laporan Bulanan */
+        @media print {
+            body * {
+                visibility: hidden !important;
+            }
+            .no-print {
+                display: none !important;
+            }
+
+            /* Mode Cetak Struk Thermal 80mm */
+            body.printing-receipt #receiptModal,
+            body.printing-receipt #receipt-print-area,
+            body.printing-receipt #receipt-print-area * {
+                visibility: visible !important;
+            }
+            body.printing-receipt #receiptModal {
+                position: fixed !important;
+                inset: 0 !important;
+                background: #ffffff !important;
+                display: block !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                z-index: 9999 !important;
+            }
+            body.printing-receipt #receipt-print-area {
+                position: absolute !important;
+                left: 50% !important;
+                top: 0 !important;
+                transform: translateX(-50%) !important;
+                width: 80mm !important;
+                max-width: 100% !important;
+                margin: 0 !important;
+                padding: 16px !important;
+                background: #ffffff !important;
+                box-shadow: none !important;
+                border: none !important;
+            }
+
+            /* Mode Cetak Laporan Rekapan Bulanan */
+            body.printing-report #report-print-area,
+            body.printing-report #report-print-area * {
+                visibility: visible !important;
+            }
+            body.printing-report #report-print-area {
+                position: absolute !important;
+                left: 0 !important;
+                top: 0 !important;
+                width: 100% !important;
+                background: #ffffff !important;
+                padding: 16px !important;
+            }
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased min-h-screen flex flex-col">
+
+    <!-- ================= LAYAR LOGIN ADMIN ================= -->
+    <div id="login-screen" class="fixed inset-0 bg-slate-900 z-[100] flex items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-sm w-full overflow-hidden fade-in">
+            <div class="bg-gradient-to-br from-blue-600 to-indigo-700 p-6 text-center text-white">
+                <div class="inline-flex items-center justify-center w-14 h-14 bg-white/20 backdrop-blur-xs rounded-2xl mb-3 shadow-inner">
+                    <i data-lucide="wifi" class="w-7 h-7"></i>
+                </div>
+                <h2 class="text-xl font-extrabold tracking-tight">Jawara Net</h2>
+                <p class="text-xs text-blue-100 mt-1">Panel Admin Sistem Tagihan Internet</p>
+            </div>
+            <form id="loginForm" onsubmit="window.handleLogin(event)" class="p-6 space-y-4">
+                <div id="loginError" class="hidden bg-red-50 border border-red-200 text-red-700 text-xs font-medium px-3.5 py-2.5 rounded-xl flex items-center gap-2">
+                    <i data-lucide="alert-circle" class="w-4 h-4 shrink-0"></i>
+                    <span id="loginErrorText">Username atau password salah!</span>
+                </div>
+                <div>
+                    <label for="loginUsername" class="block text-sm font-medium text-slate-700 mb-1">Username</label>
+                    <div class="relative">
+                        <i data-lucide="user" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                        <input type="text" id="loginUsername" required autocomplete="username" placeholder="Masukkan username"
+                            class="w-full pl-10 pr-4 py-2.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                </div>
+                <div>
+                    <label for="loginPassword" class="block text-sm font-medium text-slate-700 mb-1">Password</label>
+                    <div class="relative">
+                        <i data-lucide="lock" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                        <input type="password" id="loginPassword" required autocomplete="current-password" placeholder="Masukkan password"
+                            class="w-full pl-10 pr-10 py-2.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <button type="button" onclick="window.toggleLoginPassword()" title="Tampilkan/Sembunyikan Password"
+                            class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1 cursor-pointer">
+                            <i id="loginEyeIcon" data-lucide="eye" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>
+                <button type="submit"
+                    class="w-full inline-flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold py-2.5 rounded-xl shadow-sm transition-colors cursor-pointer">
+                    <i data-lucide="log-in" class="w-4 h-4"></i>
+                    <span>Masuk ke Dashboard</span>
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- ================= HEADER / NAVBAR ================= -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30 no-print">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16 gap-3">
+                <!-- Brand -->
+                <div class="flex items-center gap-3 min-w-0">
+                    <div class="bg-blue-600 text-white p-2.5 rounded-xl shadow-sm flex items-center justify-center shrink-0">
+                        <i data-lucide="wifi" class="w-5 h-5"></i>
+                    </div>
+                    <div class="truncate">
+                        <h1 class="text-lg font-extrabold text-slate-900 leading-tight truncate">
+                            Jawara <span class="text-blue-600">Net</span>
+                        </h1>
+                        <p class="text-xs text-slate-500 truncate">By: Pt Data Buana Nusantara</p>
+                    </div>
+                </div>
+
+                <!-- Tombol Aksi Header -->
+                <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+                    <button id="btnSettings" type="button" onclick="window.openSettingsModal()"
+                        class="relative inline-flex items-center gap-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-medium px-3 py-2.5 rounded-xl transition-colors cursor-pointer"
+                        title="Pengaturan Google Sheets">
+                        <i data-lucide="settings" class="w-4 h-4"></i>
+                        <span class="hidden md:inline">Pengaturan</span>
+                        <span id="syncStatusDot" class="w-2.5 h-2.5 rounded-full bg-slate-400 border border-white"></span>
+                    </button>
+                    <button id="btnLogout" type="button" onclick="window.handleLogout()"
+                        class="inline-flex items-center gap-2 bg-red-50 hover:bg-red-100 text-red-700 text-sm font-medium px-3 py-2.5 rounded-xl transition-colors cursor-pointer"
+                        title="Keluar">
+                        <i data-lucide="log-out" class="w-4 h-4"></i>
+                        <span class="hidden md:inline">Keluar</span>
+                    </button>
+                    <button id="btnAddCustomer" type="button" onclick="window.openAddCustomerModal()"
+                        class="inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold px-3.5 sm:px-4 py-2.5 rounded-xl shadow-sm transition-colors cursor-pointer">
+                        <i data-lucide="user-plus" class="w-4 h-4"></i>
+                        <span>Tambah <span class="hidden sm:inline">Pelanggan</span></span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- ================= KONTEN UTAMA ================= -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+
+        <!-- Dashboard Ringkasan (4 Kartu) -->
+        <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5 mb-8 no-print">
+            <!-- Total Pelanggan -->
+            <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex items-center justify-between">
+                <div>
+                    <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Pelanggan</p>
+                    <h2 id="statTotalCount" class="text-2xl font-bold text-slate-900 mt-1">0</h2>
+                    <p id="statActiveSubtitle" class="text-xs text-slate-500 mt-1">0 aktif</p>
+                </div>
+                <div class="w-12 h-12 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+                    <i data-lucide="users" class="w-6 h-6"></i>
+                </div>
+            </div>
+
+            <!-- Sudah Lunas -->
+            <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex items-center justify-between">
+                <div>
+                    <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Sudah Lunas</p>
+                    <h2 id="statPaidCount" class="text-2xl font-bold text-emerald-600 mt-1">0</h2>
+                    <p id="statPaidAmount" class="text-xs font-semibold text-emerald-700 mt-1">Rp0</p>
+                </div>
+                <div class="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+                    <i data-lucide="check-circle-2" class="w-6 h-6"></i>
+                </div>
+            </div>
+
+            <!-- Belum Lunas -->
+            <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex items-center justify-between">
+                <div>
+                    <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Belum Lunas</p>
+                    <h2 id="statUnpaidCount" class="text-2xl font-bold text-amber-600 mt-1">0</h2>
+                    <p id="statUnpaidAmount" class="text-xs font-semibold text-amber-700 mt-1">Rp0</p>
+                </div>
+                <div class="w-12 h-12 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
+                    <i data-lucide="clock" class="w-6 h-6"></i>
+                </div>
+            </div>
+
+            <!-- Total Pemasukan Bulan Berjalan -->
+            <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex items-center justify-between">
+                <div>
+                    <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Pemasukan Bulan Ini</p>
+                    <h2 id="statMonthlyRevenue" class="text-xl sm:text-2xl font-bold text-indigo-700 mt-1">Rp0</h2>
+                    <p id="statCurrentMonthLabel" class="text-xs text-slate-500 mt-1">-</p>
+                </div>
+                <div class="w-12 h-12 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
+                    <i data-lucide="wallet" class="w-6 h-6"></i>
+                </div>
+            </div>
+        </section>
+
+        <!-- Navigasi Tab Utama -->
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-5 no-print">
+            <div class="inline-flex flex-wrap bg-slate-200/70 p-1 rounded-xl gap-1">
+                <button id="tabBtnCustomers" type="button" onclick="window.switchTab('customers')"
+                    class="px-4 py-2 text-xs sm:text-sm font-semibold rounded-lg bg-white text-slate-900 shadow-sm transition-all cursor-pointer">
+                    Daftar Pelanggan
+                </button>
+                <button id="tabBtnHistory" type="button" onclick="window.switchTab('history')"
+                    class="px-4 py-2 text-xs sm:text-sm font-medium rounded-lg text-slate-600 hover:text-slate-900 transition-all cursor-pointer">
+                    Riwayat Pembayaran
+                </button>
+                <button id="tabBtnReport" type="button" onclick="window.switchTab('report')"
+                    class="px-4 py-2 text-xs sm:text-sm font-medium rounded-lg text-slate-600 hover:text-slate-900 transition-all cursor-pointer">
+                    Rekapan Bulanan
+                </button>
+            </div>
+        </div>
+
+        <!-- ================= TAB 1: DAFTAR PELANGGAN ================= -->
+        <section id="tabCustomers" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden no-print">
+            <!-- Toolbar Pencarian & Filter -->
+            <div class="p-4 sm:p-5 border-b border-slate-200 flex flex-col lg:flex-row gap-3 justify-between items-stretch lg:items-center">
+                <div class="relative flex-1 max-w-md">
+                    <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                    <input type="text" id="searchInput" oninput="window.renderCustomers()"
+                        placeholder="Cari nama, ID, paket, atau No. HP..."
+                        class="w-full pl-10 pr-4 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition-all">
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <div class="flex items-center gap-2">
+                        <label for="customerStatusFilter" class="text-xs font-medium text-slate-600 whitespace-nowrap">Status:</label>
+                        <select id="customerStatusFilter" onchange="window.renderCustomers()"
+                            class="px-3 py-2 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer">
+                            <option value="all">Semua</option>
+                            <option value="Aktif">Aktif</option>
+                            <option value="Nonaktif">Nonaktif</option>
+                        </select>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <label for="paymentStatusFilter" class="text-xs font-medium text-slate-600 whitespace-nowrap">Bayar:</label>
+                        <select id="paymentStatusFilter" onchange="window.renderCustomers()"
+                            class="px-3 py-2 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer">
+                            <option value="all">Semua</option>
+                            <option value="paid">Lunas</option>
+                            <option value="unpaid">Belum Lunas</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tabel Pelanggan -->
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-slate-50 border-b border-slate-200 text-xs font-semibold uppercase tracking-wider text-slate-500">
+                            <th class="px-5 py-3.5">ID</th>
+                            <th class="px-5 py-3.5">Nama &amp; No HP</th>
+                            <th class="px-5 py-3.5">Paket &amp; Tarif</th>
+                            <th class="px-5 py-3.5">Status</th>
+                            <th class="px-5 py-3.5 text-right">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody id="customersTableBody" class="divide-y divide-slate-100 text-sm"></tbody>
+                </table>
+            </div>
+
+            <!-- State Kosong -->
+            <div id="emptyCustomersState" class="hidden py-12 text-center px-4">
+                <i data-lucide="inbox" class="w-10 h-10 text-slate-300 mx-auto mb-3"></i>
+                <p class="text-slate-500 font-medium">Tidak ada data pelanggan yang sesuai filter.</p>
+            </div>
+        </section>
+
+        <!-- ================= TAB 2: RIWAYAT PEMBAYARAN ================= -->
+        <section id="tabHistory" class="hidden bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden no-print">
+            <div class="p-4 sm:p-5 border-b border-slate-200 flex flex-col lg:flex-row gap-3 justify-between items-stretch lg:items-center">
+                <div class="relative flex-1 max-w-md">
+                    <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                    <input type="text" id="historySearchInput" oninput="window.renderHistory()"
+                        placeholder="Cari ID transaksi, nama, atau paket..."
+                        class="w-full pl-10 pr-4 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition-all">
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <div class="flex items-center gap-2">
+                        <label for="historyMonthFilter" class="text-xs font-medium text-slate-600 whitespace-nowrap">Bulan:</label>
+                        <select id="historyMonthFilter" onchange="window.renderHistory()"
+                            class="px-3 py-2 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer">
+                            <option value="all">Semua Bulan</option>
+                        </select>
+                    </div>
+                    <button type="button" onclick="window.exportCSVFromHistory()"
+                        class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-xl transition-colors cursor-pointer">
+                        <i data-lucide="download" class="w-4 h-4"></i>
+                        <span>Ekspor CSV</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-slate-50 border-b border-slate-200 text-xs font-semibold uppercase tracking-wider text-slate-500">
+                            <th class="px-5 py-3.5">Tanggal</th>
+                            <th class="px-5 py-3.5">ID Transaksi</th>
+                            <th class="px-5 py-3.5">Nama</th>
+                            <th class="px-5 py-3.5">Paket</th>
+                            <th class="px-5 py-3.5">Nominal</th>
+                            <th class="px-5 py-3.5">Metode</th>
+                            <th class="px-5 py-3.5">Bulan Tagihan</th>
+                            <th class="px-5 py-3.5 text-right">Struk</th>
+                        </tr>
+                    </thead>
+                    <tbody id="historyTableBody" class="divide-y divide-slate-100 text-sm"></tbody>
+                </table>
+            </div>
+
+            <div id="emptyHistoryState" class="hidden py-12 text-center px-4">
+                <i data-lucide="file-text" class="w-10 h-10 text-slate-300 mx-auto mb-3"></i>
+                <p class="text-slate-500 font-medium">Belum ada transaksi pembayaran yang sesuai filter.</p>
+            </div>
+        </section>
+
+        <!-- ================= TAB 3: REKAPAN BULANAN ================= -->
+        <section id="tabReport" class="hidden space-y-6">
+            <div id="report-print-area" class="space-y-6">
+                <!-- Header Rekapan -->
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    <div>
+                        <h3 class="text-lg font-bold text-slate-900">Rekapan Bulanan — Jawara Net</h3>
+                        <p id="reportSubtitle" class="text-xs text-slate-500 mt-0.5">Ringkasan otomatis pendapatan &amp; status tagihan pelanggan</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2 no-print">
+                        <div class="flex items-center gap-2">
+                            <label for="reportMonthSelector" class="text-xs font-medium text-slate-600 whitespace-nowrap">Pilih Bulan:</label>
+                            <select id="reportMonthSelector" onchange="window.renderMonthlyReport()"
+                                class="px-3 py-2 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer">
+                            </select>
+                        </div>
+                        <button type="button" onclick="window.exportCSVFromReport()"
+                            class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-xl transition-colors cursor-pointer">
+                            <i data-lucide="download" class="w-4 h-4"></i>
+                            <span>Ekspor CSV</span>
+                        </button>
+                        <button type="button" onclick="window.printMonthlyReport()"
+                            class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-xl shadow-sm transition-colors cursor-pointer">
+                            <i data-lucide="printer" class="w-4 h-4"></i>
+                            <span>Cetak Laporan</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 4 Kartu Ringkasan Bulanan -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+                        <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Pemasukan</p>
+                        <h4 id="repTotalRevenue" class="text-2xl font-bold text-emerald-600 mt-1.5">Rp0</h4>
+                        <p id="repTxCount" class="text-xs text-slate-500 mt-1">0 transaksi lunas</p>
+                    </div>
+
+                    <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+                        <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Sisa Belum Lunas</p>
+                        <h4 id="repUnpaidAmount" class="text-2xl font-bold text-amber-600 mt-1.5">Rp0</h4>
+                        <p id="repUnpaidCount" class="text-xs text-slate-500 mt-1">0 pelanggan belum bayar</p>
+                    </div>
+
+                    <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+                        <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Pelanggan Lunas</p>
+                        <h4 id="repPaidVsActive" class="text-2xl font-bold text-slate-900 mt-1.5">0 / 0</h4>
+                        <p class="text-xs text-slate-500 mt-1">Dibanding total pelanggan aktif</p>
+                    </div>
+
+                    <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+                        <div class="flex items-center justify-between">
+                            <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Persentase Pelunasan</p>
+                            <span id="repPercentText" class="text-sm font-bold text-blue-600">0%</span>
+                        </div>
+                        <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden mt-3">
+                            <div id="repPercentBar" class="h-full bg-blue-600 rounded-full transition-all duration-300" style="width: 0%;"></div>
+                        </div>
+                        <p id="repTargetHint" class="text-xs text-slate-500 mt-2">Target bulanan aktif</p>
+                    </div>
+                </div>
+
+                <!-- Breakdown per Metode Pembayaran -->
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+                    <h4 class="text-sm font-bold text-slate-900 mb-4 flex items-center gap-2">
+                        <i data-lucide="pie-chart" class="w-4 h-4 text-blue-600"></i>
+                        Rincian per Metode Pembayaran
+                    </h4>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+                            <div class="flex items-center justify-between mb-1">
+                                <span class="text-xs font-semibold text-slate-600">Tunai</span>
+                                <span id="methodTunaiCount" class="text-xs text-slate-500">0 trx</span>
+                            </div>
+                            <p id="methodTunaiAmount" class="text-lg font-bold text-slate-900">Rp0</p>
+                        </div>
+                        <div class="p-4 rounded-xl bg-blue-50/60 border border-blue-200">
+                            <div class="flex items-center justify-between mb-1">
+                                <span class="text-xs font-semibold text-blue-700">Transfer Bank</span>
+                                <span id="methodTransferCount" class="text-xs text-blue-600">0 trx</span>
+                            </div>
+                            <p id="methodTransferAmount" class="text-lg font-bold text-blue-900">Rp0</p>
+                        </div>
+                        <div class="p-4 rounded-xl bg-emerald-50/60 border border-emerald-200">
+                            <div class="flex items-center justify-between mb-1">
+                                <span class="text-xs font-semibold text-emerald-700">QRIS / E-Wallet</span>
+                                <span id="methodQrisCount" class="text-xs text-emerald-600">0 trx</span>
+                            </div>
+                            <p id="methodQrisAmount" class="text-lg font-bold text-emerald-900">Rp0</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tabel Arsip Bulanan -->
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                    <div class="p-5 border-b border-slate-200">
+                        <h4 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+                            <i data-lucide="calendar-range" class="w-4 h-4 text-indigo-600"></i>
+                            Tabel Arsip Bulanan
+                        </h4>
+                        <p class="text-xs text-slate-500 mt-0.5">Perbandingan jumlah transaksi dan total pendapatan antar bulan</p>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-50 border-b border-slate-200 text-xs font-semibold uppercase tracking-wider text-slate-500">
+                                    <th class="px-5 py-3.5">Bulan Tagihan</th>
+                                    <th class="px-5 py-3.5">Jumlah Transaksi</th>
+                                    <th class="px-5 py-3.5">Total Pendapatan</th>
+                                    <th class="px-5 py-3.5 text-right no-print">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="archiveTableBody" class="divide-y divide-slate-100 text-sm"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- ================= FOOTER ================= -->
+    <footer class="py-6 text-center text-xs text-slate-400 no-print">
+        &copy; 2026 Jawara Net
+    </footer>
+
+    <!-- ================= MODAL: TAMBAH / EDIT PELANGGAN ================= -->
+    <div id="customerModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-2xl shadow-xl max-w-md w-full overflow-hidden fade-in">
+            <div class="px-6 py-4 border-b border-slate-200 flex justify-between items-center">
+                <h3 id="customerModalTitle" class="text-lg font-bold text-slate-900">Tambah Pelanggan Baru</h3>
+                <button type="button" onclick="window.closeCustomerModal()" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg cursor-pointer">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <form id="customerForm" onsubmit="window.handleSaveCustomer(event)" class="p-6 space-y-4">
+                <input type="hidden" id="editCustomerId" value="">
+                <div>
+                    <label for="custName" class="block text-sm font-medium text-slate-700 mb-1">Nama Lengkap</label>
+                    <input type="text" id="custName" required placeholder="Contoh: Budi Santoso"
+                        class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                <div>
+                    <label for="custPhone" class="block text-sm font-medium text-slate-700 mb-1">No. HP / WhatsApp</label>
+                    <input type="tel" id="custPhone" required placeholder="081234567890"
+                        class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label for="custPackage" class="block text-sm font-medium text-slate-700 mb-1">Paket Internet</label>
+                        <select id="custPackage" onchange="window.syncPackagePrice()"
+                            class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white">
+                            <option value="10 Mbps" data-price="150000">10 Mbps</option>
+                            <option value="20 Mbps" data-price="200000" selected>20 Mbps</option>
+                            <option value="30 Mbps" data-price="250000">30 Mbps</option>
+                            <option value="50 Mbps" data-price="350000">50 Mbps</option>
+                            <option value="100 Mbps" data-price="500000">100 Mbps</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="custPrice" class="block text-sm font-medium text-slate-700 mb-1">Tarif (Rp)</label>
+                        <input type="number" id="custPrice" required min="1000" step="1000" value="200000"
+                            class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                </div>
+                <div>
+                    <label for="custStatus" class="block text-sm font-medium text-slate-700 mb-1">Status Pelanggan</label>
+                    <select id="custStatus"
+                        class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white">
+                        <option value="Aktif">Aktif</option>
+                        <option value="Nonaktif">Nonaktif</option>
+                    </select>
+                </div>
+                <div class="pt-2 flex gap-3">
+                    <button type="button" onclick="window.closeCustomerModal()"
+                        class="flex-1 px-4 py-2.5 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition-colors cursor-pointer">
+                        Batal
+                    </button>
+                    <button type="submit" id="btnSaveCustomer"
+                        class="flex-1 px-4 py-2.5 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-xl shadow-sm transition-colors cursor-pointer">
+                        Simpan
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ================= MODAL: KONFIRMASI PEMBAYARAN ================= -->
+    <div id="payModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-2xl shadow-xl max-w-md w-full overflow-hidden fade-in">
+            <div class="px-6 py-4 border-b border-slate-200 flex justify-between items-center">
+                <h3 class="text-lg font-bold text-slate-900">Konfirmasi Pembayaran</h3>
+                <button type="button" onclick="window.closePayModal()" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg cursor-pointer">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div class="p-6 space-y-4">
+                <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-1.5">
+                    <div class="flex justify-between text-xs text-slate-500">
+                        <span>ID Pelanggan</span>
+                        <span id="payCustId" class="font-mono font-semibold text-slate-700">-</span>
+                    </div>
+                    <div class="flex justify-between text-sm">
+                        <span class="text-slate-600">Nama</span>
+                        <span id="payCustName" class="font-semibold text-slate-900">-</span>
+                    </div>
+                    <div class="flex justify-between text-sm">
+                        <span class="text-slate-600">No. HP</span>
+                        <span id="payCustPhone" class="text-slate-700">-</span>
+                    </div>
+                    <div class="flex justify-between text-sm">
+                        <span class="text-slate-600">Paket</span>
+                        <span id="payCustPkg" class="font-medium text-slate-800">-</span>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label for="payBillingMonth" class="block text-sm font-medium text-slate-700 mb-1">Bulan Tagihan</label>
+                        <select id="payBillingMonth"
+                            class="w-full px-3 py-2.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white">
+                        </select>
+                    </div>
+                    <div>
+                        <label for="payAmountInput" class="block text-sm font-medium text-slate-700 mb-1">Nominal Bayar (Rp)</label>
+                        <input type="number" id="payAmountInput" min="1000" step="1000" required
+                            class="w-full px-3 py-2.5 text-sm font-bold text-blue-700 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-2">Metode Pembayaran</label>
+                    <div class="grid grid-cols-1 gap-2">
+                        <label class="flex items-center gap-2.5 p-3 border border-slate-200 rounded-xl cursor-pointer hover:bg-slate-50">
+                            <input type="radio" name="paymentMethod" value="Tunai" checked class="w-4 h-4 text-blue-600">
+                            <span class="text-sm font-medium text-slate-800">Tunai</span>
+                        </label>
+                        <label class="flex items-center gap-2.5 p-3 border border-slate-200 rounded-xl cursor-pointer hover:bg-slate-50">
+                            <input type="radio" name="paymentMethod" value="Transfer Bank" class="w-4 h-4 text-blue-600">
+                            <span class="text-sm font-medium text-slate-800">Transfer Bank</span>
+                        </label>
+                        <label class="flex items-center gap-2.5 p-3 border border-slate-200 rounded-xl cursor-pointer hover:bg-slate-50">
+                            <input type="radio" name="paymentMethod" value="QRIS / E-Wallet" class="w-4 h-4 text-blue-600">
+                            <span class="text-sm font-medium text-slate-800">QRIS / E-Wallet</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="flex gap-3 pt-1">
+                    <button type="button" onclick="window.closePayModal()"
+                        class="flex-1 px-4 py-2.5 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition-colors cursor-pointer">
+                        Batal
+                    </button>
+                    <button type="button" onclick="window.confirmPayment()"
+                        class="flex-1 px-4 py-2.5 text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl shadow-sm transition-colors cursor-pointer">
+                        Konfirmasi Bayar
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= MODAL: STRUK DIGITAL (THERMAL 80MM) ================= -->
+    <div id="receiptModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-xl max-w-sm w-full overflow-hidden fade-in">
+            <div id="receipt-print-area" class="p-6 bg-white">
+                <div class="text-center border-b border-dashed border-slate-300 pb-4 mb-4">
+                    <div class="inline-flex items-center justify-center w-10 h-10 bg-blue-600 text-white rounded-xl mb-2">
+                        <i data-lucide="wifi" class="w-5 h-5"></i>
+                    </div>
+                    <h4 class="text-base font-extrabold text-slate-900 tracking-wide">JAWARA NET</h4>
+                    <p class="text-[11px] text-slate-500">By: Pt Data Buana Nusantara</p>
+                </div>
+
+                <div class="space-y-2 text-xs sm:text-sm border-b border-dashed border-slate-300 pb-4 mb-4">
+                    <div class="flex justify-between gap-2">
+                        <span class="text-slate-500">ID Transaksi</span>
+                        <span id="recTxId" class="font-mono font-semibold text-slate-800">-</span>
+                    </div>
+                    <div class="flex justify-between gap-2">
+                        <span class="text-slate-500">Tanggal &amp; Jam</span>
+                        <span id="recPaidAt" class="text-slate-800 text-right">-</span>
+                    </div>
+                    <div class="flex justify-between gap-2">
+                        <span class="text-slate-500">Nama Pelanggan</span>
+                        <span id="recCustName" class="font-semibold text-slate-900 text-right">-</span>
+                    </div>
+                    <div class="flex justify-between gap-2">
+                        <span class="text-slate-500">No. HP</span>
+                        <span id="recCustPhone" class="text-slate-800 text-right">-</span>
+                    </div>
+                    <div class="flex justify-between gap-2">
+                        <span class="text-slate-500">Paket Internet</span>
+                        <span id="recPkg" class="text-slate-800">-</span>
+                    </div>
+                    <div class="flex justify-between gap-2">
+                        <span class="text-slate-500">Bulan Tagihan</span>
+                        <span id="recMonth" class="font-medium text-slate-800">-</span>
+                    </div>
+                    <div class="flex justify-between gap-2">
+                        <span class="text-slate-500">Metode Bayar</span>
+                        <span id="recMethod" class="text-slate-800">-</span>
+                    </div>
+                </div>
+
+                <div class="flex justify-between items-center mb-4">
+                    <span class="text-sm font-semibold text-slate-700">Total Bayar</span>
+                    <span id="recAmount" class="text-xl font-extrabold text-emerald-600">Rp0</span>
+                </div>
+
+                <div id="recStatusBadge" class="bg-emerald-50 border border-emerald-200 text-emerald-700 text-center py-2 rounded-xl text-xs font-bold tracking-wider uppercase">
+                    STATUS: LUNAS
+                </div>
+
+                <p class="text-center text-[11px] text-slate-400 mt-4">
+                    Terima kasih telah melakukan pembayaran tepat waktu.
+                </p>
+            </div>
+
+            <div class="px-6 py-4 bg-slate-50 border-t border-slate-200 space-y-2.5 no-print">
+                <div class="grid grid-cols-2 gap-2">
+                    <button type="button" onclick="window.downloadReceipt()"
+                        class="inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold text-slate-700 bg-white border border-slate-300 hover:bg-slate-100 rounded-xl transition-colors cursor-pointer">
+                        <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                        Download Struk
+                    </button>
+                    <button type="button" onclick="window.copyReceiptText()"
+                        class="inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold text-slate-700 bg-white border border-slate-300 hover:bg-slate-100 rounded-xl transition-colors cursor-pointer">
+                        <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                        Salin Teks
+                    </button>
+                </div>
+                <button type="button" onclick="window.sendReceiptToWhatsApp()"
+                    class="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl shadow-sm transition-colors cursor-pointer">
+                    <i data-lucide="message-circle" class="w-4 h-4"></i>
+                    Kirim ke WhatsApp Pelanggan
+                </button>
+                <div class="flex gap-2.5">
+                    <button type="button" onclick="window.closeReceiptModal()"
+                        class="flex-1 px-4 py-2.5 text-sm font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-100 rounded-xl transition-colors cursor-pointer">
+                        Tutup
+                    </button>
+                    <button type="button" onclick="window.printReceipt()"
+                        class="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-xl shadow-sm transition-colors cursor-pointer">
+                        <i data-lucide="printer" class="w-4 h-4"></i>
+                        Cetak Struk
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= MODAL: KONFIRMASI HAPUS PELANGGAN ================= -->
+    <div id="deleteModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-2xl shadow-xl max-w-sm w-full overflow-hidden fade-in p-6 text-center">
+            <div class="w-12 h-12 rounded-full bg-red-50 text-red-600 flex items-center justify-center mx-auto mb-4">
+                <i data-lucide="trash-2" class="w-6 h-6"></i>
+            </div>
+            <h3 class="text-lg font-bold text-slate-900 mb-1">Hapus Pelanggan?</h3>
+            <p id="deleteModalText" class="text-sm text-slate-500 mb-6">
+                Apakah Anda yakin ingin menghapus pelanggan ini?
+            </p>
+            <div class="flex gap-3">
+                <button type="button" onclick="window.closeDeleteModal()"
+                    class="flex-1 px-4 py-2.5 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition-colors cursor-pointer">
+                    Batal
+                </button>
+                <button type="button" onclick="window.confirmDeleteCustomer()"
+                    class="flex-1 px-4 py-2.5 text-sm font-semibold text-white bg-red-600 hover:bg-red-700 rounded-xl shadow-sm transition-colors cursor-pointer">
+                    Ya, Hapus
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= MODAL: PENGATURAN GOOGLE SHEETS ================= -->
+    <div id="settingsModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-2xl shadow-xl max-w-lg w-full max-h-[90vh] flex flex-col overflow-hidden fade-in">
+            <div class="px-6 py-4 border-b border-slate-200 flex justify-between items-center">
+                <div class="flex items-center gap-2.5">
+                    <div class="p-2 bg-emerald-50 text-emerald-600 rounded-xl">
+                        <i data-lucide="sheet" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-base font-bold text-slate-900">Pengaturan Google Sheets</h3>
+                        <p class="text-xs text-slate-500">Sinkronisasi rekapan pembayaran otomatis</p>
+                    </div>
+                </div>
+                <button type="button" onclick="window.closeSettingsModal()" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg cursor-pointer">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="p-6 space-y-5 overflow-y-auto">
+                <div class="flex items-center justify-between p-4 bg-slate-50 border border-slate-200 rounded-xl">
+                    <div>
+                        <p class="text-sm font-semibold text-slate-900">Aktifkan Sinkronisasi Otomatis</p>
+                        <p class="text-xs text-slate-500">Kirim data setiap pembayaran dikonfirmasi</p>
+                    </div>
+                    <label class="relative inline-flex items-center cursor-pointer">
+                        <input type="checkbox" id="gsSyncEnabled" class="sr-only peer">
+                        <div class="w-11 h-6 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-600"></div>
+                    </label>
+                </div>
+
+                <div>
+                    <label for="gsScriptUrl" class="block text-sm font-medium text-slate-700 mb-1.5">Web App URL Apps Script</label>
+                    <input type="url" id="gsScriptUrl" placeholder="https://script.google.com/macros/s/.../exec"
+                        class="w-full px-3.5 py-2.5 text-xs font-mono border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    <div class="flex items-center justify-between mt-2 gap-2">
+                        <span id="gsTestResult" class="text-xs text-slate-500">Belum diuji</span>
+                        <button type="button" onclick="window.testGoogleSheetsConnection()"
+                            class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 rounded-lg transition-colors cursor-pointer shrink-0">
+                            <i data-lucide="zap" class="w-3.5 h-3.5"></i>
+                            Test Koneksi
+                        </button>
+                    </div>
+                </div>
+
+                <div class="border-t border-slate-200 pt-4">
+                    <div class="flex items-center justify-between mb-2">
+                        <h4 class="text-xs font-bold uppercase tracking-wider text-slate-600">Kode Apps Script (doPost)</h4>
+                        <button type="button" onclick="window.copyAppsScriptCode()"
+                            class="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors cursor-pointer">
+                            <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                            Salin Kode
+                        </button>
+                    </div>
+                    <pre id="appsScriptSnippet" class="bg-slate-900 text-slate-100 p-3.5 rounded-xl text-[11px] font-mono overflow-x-auto leading-relaxed"></pre>
+                    <ol class="text-xs text-slate-500 mt-3 space-y-1 list-decimal list-inside leading-relaxed">
+                        <li>Buat Google Sheet baru dengan header: <b>Timestamp, ID, Nama, No HP, Paket, Nominal, Metode, Bulan</b>.</li>
+                        <li>Buka <b>Ekstensi &gt; Apps Script</b>, tempel kode di atas.</li>
+                        <li>Klik <b>Deploy &gt; New deployment &gt; Web app</b> (Execute as: <b>Me</b>, Access: <b>Anyone</b>).</li>
+                        <li>Salin Web App URL ke kolom di atas lalu klik <b>Simpan Pengaturan</b>.</li>
+                    </ol>
+                </div>
+
+                <!-- Keamanan Akun Admin -->
+                <div class="border-t border-slate-200 pt-4 space-y-3">
+                    <div class="flex items-center gap-2">
+                        <i data-lucide="users" class="w-4 h-4 text-blue-600"></i>
+                        <h4 class="text-xs font-bold uppercase tracking-wider text-slate-600">Manajemen User (Multi-User)</h4>
+                    </div>
+                    <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3">
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                            <div>
+                                <label for="newUserUsername" class="block text-[11px] font-medium text-slate-700 mb-1">Username</label>
+                                <input type="text" id="newUserUsername" placeholder="kasir1"
+                                    class="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            </div>
+                            <div>
+                                <label for="newUserPassword" class="block text-[11px] font-medium text-slate-700 mb-1">Password</label>
+                                <input type="password" id="newUserPassword" placeholder="Minimal 4 karakter"
+                                    class="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            </div>
+                            <div>
+                                <label for="newUserRole" class="block text-[11px] font-medium text-slate-700 mb-1">Role</label>
+                                <select id="newUserRole"
+                                    class="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                    <option value="kasir">Kasir / Teknisi</option>
+                                    <option value="admin">Admin</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="flex items-center justify-between gap-2">
+                            <span id="userManageStatus" class="text-[11px] text-slate-500">Tambah akun untuk kasir atau admin lain.</span>
+                            <button type="button" onclick="window.addAppUser()"
+                                class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition-colors cursor-pointer shrink-0">
+                                <i data-lucide="user-plus" class="w-3.5 h-3.5"></i>
+                                Tambah User
+                            </button>
+                        </div>
+                        <div id="usersListContainer" class="divide-y divide-slate-200 border border-slate-200 rounded-xl bg-white overflow-hidden"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="px-6 py-4 bg-slate-50 border-t border-slate-200 flex gap-3">
+                <button type="button" onclick="window.closeSettingsModal()"
+                    class="flex-1 px-4 py-2.5 text-sm font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-100 rounded-xl transition-colors cursor-pointer">
+                    Batal
+                </button>
+                <button type="button" onclick="window.saveSettings()"
+                    class="flex-1 px-4 py-2.5 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-xl shadow-sm transition-colors cursor-pointer">
+                    Simpan Pengaturan
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= TOAST NOTIFICATION ================= -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 hidden bg-slate-900 text-white text-sm font-medium px-4 py-3 rounded-xl shadow-lg items-center gap-2 fade-in no-print">
+        <i id="toastIcon" data-lucide="check-circle" class="w-4 h-4 text-emerald-400"></i>
+        <span id="toastMessage">Berhasil!</span>
+    </div>
+
+    <!-- ================= JAVASCRIPT UTAMA ================= -->
+    <script>
+        (function () {
+            'use strict';
+
+            var STORAGE_CUSTOMERS = 'jawara_net_customers_v3';
+            var STORAGE_PAYMENTS = 'jawara_net_payments_v3';
+            var STORAGE_SETTINGS = 'jawara_net_settings_v3';
+            var STORAGE_ADMIN_CREDS = 'jawara_net_admin_creds_v1';
+            var STORAGE_USERS = 'jawara_net_users_v1';
+            var SESSION_LOGGED_IN = 'jawara_admin_logged_in';
+            var SESSION_CURRENT_USER = 'jawara_current_user_v1';
+
+            var APPS_SCRIPT_CODE = [
+                'function doPost(e) {',
+                '  var sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();',
+                '  var data = JSON.parse(e.postData.contents);',
+                '  sheet.appendRow([',
+                '    new Date(),',
+                '    data.id,',
+                '    data.customerName,',
+                '    data.customerPhone,',
+                '    data.packageName,',
+                '    data.amount,',
+                '    data.method,',
+                '    data.billingMonth',
+                '  ]);',
+                '  return ContentService.createTextOutput(',
+                '    JSON.stringify({ status: "success" })',
+                '  ).setMimeType(ContentService.MimeType.JSON);',
+                '}'
+            ].join('\n');
+
+            var MONTH_NAMES = [
+                'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+                'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
+            ];
+
+            // State global
+            var customers = [];
+            var payments = [];
+            var settings = { syncEnabled: false, scriptUrl: '' };
+            var activePayCustomerId = null;
+            var pendingDeleteCustomerId = null;
+            var toastTimeout = null;
+
+            // Variabel global wajib untuk sinkronisasi struk
+            window.currentReceiptTx = null;
+
+            // Format YYYY-MM bulan berjalan
+            function getCurrentMonthYM() {
+                var now = new Date();
+                var y = now.getFullYear();
+                var m = String(now.getMonth() + 1).padStart(2, '0');
+                return y + '-' + m;
+            }
+
+            // Format YYYY-MM ke Bahasa Indonesia (contoh: '2026-12' -> 'Desember 2026')
+            function formatBillingMonthID(ym) {
+                if (!ym || typeof ym !== 'string') return '-';
+                var parts = ym.split('-');
+                if (parts.length !== 2) return ym;
+                var year = parts[0];
+                var monthIdx = parseInt(parts[1], 10) - 1;
+                if (isNaN(monthIdx) || monthIdx < 0 || monthIdx > 11) return ym;
+                return MONTH_NAMES[monthIdx] + ' ' + year;
+            }
+
+            // Format ISO string ke Tanggal & Jam format Indonesia
+            function formatPaidAtID(isoStr) {
+                var d = new Date(isoStr);
+                if (isNaN(d.getTime())) return isoStr || '-';
+                var datePart = d.toLocaleDateString('id-ID', {
+                    day: '2-digit',
+                    month: 'short',
+                    year: 'numeric'
+                });
+                var timePart = d.toLocaleTimeString('id-ID', {
+                    hour: '2-digit',
+                    minute: '2-digit'
+                });
+                return datePart + ', ' + timePart + ' WIB';
+            }
+
+            function getMonthOptionsYM() {
+                var now = new Date();
+                var arr = [];
+                for (var i = -2; i <= 3; i++) {
+                    var d = new Date(now.getFullYear(), now.getMonth() + i, 1);
+                    arr.push(d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'));
+                }
+                return arr;
+            }
+
+            var currentYM = getCurrentMonthYM();
+
+            var defaultCustomers = [
+                { id: 'JN-1001', name: 'Budi Santoso', phone: '081234567890', packageName: '20 Mbps', price: 200000, status: 'Aktif' },
+                { id: 'JN-1002', name: 'Siti Aminah', phone: '081298765432', packageName: '10 Mbps', price: 150000, status: 'Aktif' },
+                { id: 'JN-1003', name: 'Agus Pratama', phone: '085612349876', packageName: '50 Mbps', price: 350000, status: 'Aktif' },
+                { id: 'JN-1004', name: 'Dewi Lestari', phone: '087711223344', packageName: '20 Mbps', price: 200000, status: 'Aktif' },
+                { id: 'JN-1005', name: 'Hendra Wijaya', phone: '085299887766', packageName: '30 Mbps', price: 250000, status: 'Nonaktif' }
+            ];
+
+            var prevMonthDate = new Date(new Date().getFullYear(), new Date().getMonth() - 1, 14);
+            var prevYM = prevMonthDate.getFullYear() + '-' + String(prevMonthDate.getMonth() + 1).padStart(2, '0');
+
+            var defaultPayments = [
+                {
+                    id: 'TRX-202611-001',
+                    customerId: 'JN-1001',
+                    customerName: 'Budi Santoso',
+                    customerPhone: '081234567890',
+                    packageName: '20 Mbps',
+                    amount: 200000,
+                    method: 'Tunai',
+                    billingMonth: prevYM,
+                    paidAt: new Date(prevMonthDate.getFullYear(), prevMonthDate.getMonth(), 12, 9, 20).toISOString()
+                },
+                {
+                    id: 'TRX-202611-002',
+                    customerId: 'JN-1003',
+                    customerName: 'Agus Pratama',
+                    customerPhone: '085612349876',
+                    packageName: '50 Mbps',
+                    amount: 350000,
+                    method: 'Transfer Bank',
+                    billingMonth: prevYM,
+                    paidAt: new Date(prevMonthDate.getFullYear(), prevMonthDate.getMonth(), 14, 16, 5).toISOString()
+                },
+                {
+                    id: 'TRX-202612-001',
+                    customerId: 'JN-1001',
+                    customerName: 'Budi Santoso',
+                    customerPhone: '081234567890',
+                    packageName: '20 Mbps',
+                    amount: 200000,
+                    method: 'Transfer Bank',
+                    billingMonth: currentYM,
+                    paidAt: new Date().toISOString()
+                },
+                {
+                    id: 'TRX-202612-002',
+                    customerId: 'JN-1003',
+                    customerName: 'Agus Pratama',
+                    customerPhone: '085612349876',
+                    packageName: '50 Mbps',
+                    amount: 350000,
+                    method: 'QRIS / E-Wallet',
+                    billingMonth: currentYM,
+                    paidAt: new Date().toISOString()
+                }
+            ];
+
+            function refreshIcons() {
+                if (window.lucide && typeof window.lucide.createIcons === 'function') {
+                    window.lucide.createIcons();
+                }
+            }
+
+            function formatRp(num) {
+                return new Intl.NumberFormat('id-ID', {
+                    style: 'currency',
+                    currency: 'IDR',
+                    minimumFractionDigits: 0
+                }).format(Number(num) || 0);
+            }
+
+            function escapeHtml(str) {
+                return String(str || '')
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;')
+                    .replace(/'/g, '&#039;');
+            }
+
+            function showToast(message, type) {
+                var toast = document.getElementById('toast');
+                var msgEl = document.getElementById('toastMessage');
+                var iconEl = document.getElementById('toastIcon');
+                if (!toast || !msgEl) return;
+
+                msgEl.textContent = message;
+                if (iconEl) {
+                    var iconName = type === 'error' ? 'alert-circle' : (type === 'info' ? 'info' : 'check-circle');
+                    var iconColor = type === 'error' ? 'text-red-400' : (type === 'info' ? 'text-blue-400' : 'text-emerald-400');
+                    iconEl.setAttribute('data-lucide', iconName);
+                    iconEl.setAttribute('class', 'w-4 h-4 ' + iconColor);
+                    refreshIcons();
+                }
+                toast.classList.remove('hidden');
+                toast.classList.add('flex');
+                if (toastTimeout) clearTimeout(toastTimeout);
+                toastTimeout = setTimeout(function () {
+                    toast.classList.add('hidden');
+                    toast.classList.remove('flex');
+                }, 3500);
+            }
+
+            function copyToClipboard(text, successMsg) {
+                var ta = document.createElement('textarea');
+                ta.value = text;
+                ta.style.position = 'fixed';
+                ta.style.opacity = '0';
+                document.body.appendChild(ta);
+                ta.select();
+                try {
+                    document.execCommand('copy');
+                    showToast(successMsg || 'Berhasil disalin!', 'success');
+                } catch (e) {
+                    showToast('Gagal menyalin teks.', 'error');
+                }
+                document.body.removeChild(ta);
+            }
+
+            function loadData() {
+                try {
+                    var cRaw = localStorage.getItem(STORAGE_CUSTOMERS);
+                    var pRaw = localStorage.getItem(STORAGE_PAYMENTS);
+                    var sRaw = localStorage.getItem(STORAGE_SETTINGS);
+
+                    customers = cRaw ? JSON.parse(cRaw) : JSON.parse(JSON.stringify(defaultCustomers));
+                    payments = pRaw ? JSON.parse(pRaw) : JSON.parse(JSON.stringify(defaultPayments));
+                    settings = sRaw ? JSON.parse(sRaw) : { syncEnabled: false, scriptUrl: '' };
+
+                    if (!Array.isArray(customers) || customers.length === 0) {
+                        customers = JSON.parse(JSON.stringify(defaultCustomers));
+                    }
+                    if (!Array.isArray(payments)) {
+                        payments = JSON.parse(JSON.stringify(defaultPayments));
+                    }
+                    if (!settings || typeof settings !== 'object') {
+                        settings = { syncEnabled: false, scriptUrl: '' };
+                    }
+                } catch (e) {
+                    customers = JSON.parse(JSON.stringify(defaultCustomers));
+                    payments = JSON.parse(JSON.stringify(defaultPayments));
+                    settings = { syncEnabled: false, scriptUrl: '' };
+                }
+                updateSyncDot();
+            }
+
+            function saveData() {
+                try {
+                    localStorage.setItem(STORAGE_CUSTOMERS, JSON.stringify(customers));
+                    localStorage.setItem(STORAGE_PAYMENTS, JSON.stringify(payments));
+                } catch (e) {
+                    showToast('Gagal menyimpan data ke localStorage.', 'error');
+                }
+            }
+
+            function updateSyncDot() {
+                var dot = document.getElementById('syncStatusDot');
+                if (!dot) return;
+                if (settings.syncEnabled && settings.scriptUrl) {
+                    dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500 border border-white';
+                } else {
+                    dot.className = 'w-2.5 h-2.5 rounded-full bg-slate-400 border border-white';
+                }
+            }
+
+            // Cari pembayaran pelanggan pada bulan tertentu (YYYY-MM)
+            function findPaymentForCustomer(customerId, ym) {
+                for (var i = payments.length - 1; i >= 0; i--) {
+                    if (payments[i].customerId === customerId && payments[i].billingMonth === ym) {
+                        return payments[i];
+                    }
+                }
+                return null;
+            }
+
+            function getAvailableMonthsYM() {
+                var map = {};
+                var arr = [];
+                var add = function (ym) {
+                    if (ym && !map[ym]) {
+                        map[ym] = true;
+                        arr.push(ym);
+                    }
+                };
+                add(currentYM);
+                payments.forEach(function (tx) { add(tx.billingMonth); });
+                arr.sort().reverse();
+                return arr;
+            }
+
+            function updateDashboard() {
+                var activeCusts = customers.filter(function (c) { return c.status === 'Aktif'; });
+                var paidCurrentCusts = [];
+                var unpaidCurrentCusts = [];
+
+                activeCusts.forEach(function (c) {
+                    var tx = findPaymentForCustomer(c.id, currentYM);
+                    if (tx) paidCurrentCusts.push({ customer: c, tx: tx });
+                    else unpaidCurrentCusts.push(c);
+                });
+
+                var paidSum = paidCurrentCusts.reduce(function (s, item) { return s + (Number(item.tx.amount) || 0); }, 0);
+                var unpaidSum = unpaidCurrentCusts.reduce(function (s, c) { return s + (Number(c.price) || 0); }, 0);
+                var monthlyRev = payments.reduce(function (s, tx) {
+                    return tx.billingMonth === currentYM ? s + (Number(tx.amount) || 0) : s;
+                }, 0);
+
+                document.getElementById('statTotalCount').textContent = String(customers.length);
+                document.getElementById('statActiveSubtitle').textContent = activeCusts.length + ' aktif';
+                document.getElementById('statPaidCount').textContent = String(paidCurrentCusts.length);
+                document.getElementById('statPaidAmount').textContent = formatRp(paidSum);
+                document.getElementById('statUnpaidCount').textContent = String(unpaidCurrentCusts.length);
+                document.getElementById('statUnpaidAmount').textContent = formatRp(unpaidSum);
+                document.getElementById('statMonthlyRevenue').textContent = formatRp(monthlyRev);
+                document.getElementById('statCurrentMonthLabel').textContent = formatBillingMonthID(currentYM);
+            }
+
+            function updateAll() {
+                updateDashboard();
+                if (typeof window.renderCustomers === 'function') window.renderCustomers();
+                if (typeof window.renderHistory === 'function') window.renderHistory();
+                if (typeof window.renderMonthlyReport === 'function') window.renderMonthlyReport();
+            }
+
+            // ================= MODAL: PENGATURAN GOOGLE SHEETS & USER =================
+            window.openSettingsModal = function () {
+                var m = document.getElementById('settingsModal');
+                if (!m) return;
+                document.getElementById('gsSyncEnabled').checked = !!settings.syncEnabled;
+                document.getElementById('gsScriptUrl').value = settings.scriptUrl || '';
+                var testRes = document.getElementById('gsTestResult');
+                if (testRes) {
+                    testRes.textContent = settings.scriptUrl ? 'URL tersimpan (klik Test Koneksi untuk uji)' : 'Belum diuji';
+                    testRes.className = 'text-xs text-slate-500';
+                }
+                if (typeof window.renderUsersList === 'function') window.renderUsersList();
+                m.classList.remove('hidden');
+                m.classList.add('flex');
+                refreshIcons();
+            };
+
+            window.closeSettingsModal = function () {
+                var m = document.getElementById('settingsModal');
+                if (!m) return;
+                m.classList.add('hidden');
+                m.classList.remove('flex');
+            };
+
+            window.saveSettings = function () {
+                settings.syncEnabled = document.getElementById('gsSyncEnabled').checked;
+                settings.scriptUrl = (document.getElementById('gsScriptUrl').value || '').trim();
+                try {
+                    localStorage.setItem(STORAGE_SETTINGS, JSON.stringify(settings));
+                    updateSyncDot();
+                    window.closeSettingsModal();
+                    showToast('Pengaturan berhasil disimpan!', 'success');
+                } catch (e) {
+                    showToast('Gagal menyimpan pengaturan.', 'error');
+                }
+            };
+
+            window.testGoogleSheetsConnection = function () {
+                var url = (document.getElementById('gsScriptUrl').value || '').trim();
+                var resEl = document.getElementById('gsTestResult');
+                if (!url) {
+                    if (resEl) {
+                        resEl.textContent = 'Masukkan Web App URL terlebih dahulu!';
+                        resEl.className = 'text-xs text-red-600 font-medium';
+                    }
+                    return;
+                }
+                if (resEl) {
+                    resEl.textContent = 'Menguji koneksi...';
+                    resEl.className = 'text-xs text-blue-600 font-medium';
+                }
+                fetch(url, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        id: 'TEST-001',
+                        customerName: 'Test Koneksi',
+                        customerPhone: '08000000000',
+                        packageName: 'Test',
+                        amount: 0,
+                        method: 'Test',
+                        billingMonth: currentYM
+                    })
+                }).then(function () {
+                    if (resEl) {
+                        resEl.textContent = 'Permintaan terkirim! Cek Google Sheet Anda.';
+                        resEl.className = 'text-xs text-emerald-600 font-medium';
+                    }
+                    showToast('Test koneksi terkirim ke Google Sheets!', 'success');
+                }).catch(function () {
+                    if (resEl) {
+                        resEl.textContent = 'Gagal terhubung ke URL Apps Script.';
+                        resEl.className = 'text-xs text-red-600 font-medium';
+                    }
+                    showToast('Gagal menghubungi Google Sheets.', 'error');
+                });
+            };
+
+            window.copyAppsScriptCode = function () {
+                copyToClipboard(APPS_SCRIPT_CODE, 'Kode Apps Script berhasil disalin!');
+            };
+
+            // ================= TAB NAVIGATION =================
+            window.switchTab = function (tab) {
+                var sections = {
+                    customers: document.getElementById('tabCustomers'),
+                    history: document.getElementById('tabHistory'),
+                    report: document.getElementById('tabReport')
+                };
+                var buttons = {
+                    customers: document.getElementById('tabBtnCustomers'),
+                    history: document.getElementById('tabBtnHistory'),
+                    report: document.getElementById('tabBtnReport')
+                };
+
+                Object.keys(sections).forEach(function (k) {
+                    if (k === tab) {
+                        sections[k].classList.remove('hidden');
+                        buttons[k].className = 'px-4 py-2 text-xs sm:text-sm font-semibold rounded-lg bg-white text-slate-900 shadow-sm transition-all cursor-pointer';
+                    } else {
+                        sections[k].classList.add('hidden');
+                        buttons[k].className = 'px-4 py-2 text-xs sm:text-sm font-medium rounded-lg text-slate-600 hover:text-slate-900 transition-all cursor-pointer';
+                    }
+                });
+
+                if (tab === 'customers') window.renderCustomers();
+                if (tab === 'history') window.renderHistory();
+                if (tab === 'report') window.renderMonthlyReport();
+            };
+
+            // ================= TAB 1: DAFTAR PELANGGAN =================
+            window.renderCustomers = function () {
+                var tbody = document.getElementById('customersTableBody');
+                var empty = document.getElementById('emptyCustomersState');
+                var q = (document.getElementById('searchInput').value || '').toLowerCase().trim();
+                var statusF = document.getElementById('customerStatusFilter').value;
+                var payF = document.getElementById('paymentStatusFilter').value;
+
+                var list = customers.filter(function (c) {
+                    var tx = findPaymentForCustomer(c.id, currentYM);
+                    var isPaid = !!tx;
+
+                    var matchQ = !q ||
+                        String(c.name).toLowerCase().indexOf(q) !== -1 ||
+                        String(c.id).toLowerCase().indexOf(q) !== -1 ||
+                        String(c.phone).toLowerCase().indexOf(q) !== -1 ||
+                        String(c.packageName).toLowerCase().indexOf(q) !== -1;
+
+                    var matchStatus = statusF === 'all' || c.status === statusF;
+                    var matchPay = payF === 'all' || (payF === 'paid' && isPaid) || (payF === 'unpaid' && !isPaid);
+
+                    return matchQ && matchStatus && matchPay;
+                });
+
+                if (list.length === 0) {
+                    tbody.innerHTML = '';
+                    empty.classList.remove('hidden');
+                    return;
+                }
+
+                empty.classList.add('hidden');
+                tbody.innerHTML = list.map(function (c) {
+                    var tx = findPaymentForCustomer(c.id, currentYM);
+                    var isPaid = !!tx;
+                    var isActive = c.status === 'Aktif';
+
+                    var badge = '';
+                    if (!isActive) {
+                        badge = '<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-600 border border-slate-200"><span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>Nonaktif</span>';
+                    } else if (isPaid) {
+                        badge = '<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>Lunas</span>';
+                    } else {
+                        badge = '<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200"><span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>Belum Lunas</span>';
+                    }
+
+                    // Tombol Struk WAJIB memanggil openReceiptByTxId(tx.id)
+                    var mainBtn = isPaid
+                        ? '<button type="button" onclick="window.openReceiptByTxId(\'' + escapeHtml(tx.id) + '\')" class="px-3 py-1.5 text-xs font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 rounded-lg transition-colors cursor-pointer">Struk</button>'
+                        : '<button type="button" onclick="window.openPayModal(\'' + escapeHtml(c.id) + '\')" class="px-3 py-1.5 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg shadow-sm transition-colors cursor-pointer">Bayar</button>';
+
+                    return '<tr class="hover:bg-slate-50/80 transition-colors ' + (isActive ? '' : 'opacity-70') + '">' +
+                        '<td class="px-5 py-4 font-mono text-xs font-semibold text-slate-700 whitespace-nowrap">' + escapeHtml(c.id) + '</td>' +
+                        '<td class="px-5 py-4">' +
+                            '<div class="font-semibold text-slate-900">' + escapeHtml(c.name) + '</div>' +
+                            '<div class="text-xs text-slate-500 mt-0.5">' + escapeHtml(c.phone || '-') + '</div>' +
+                        '</td>' +
+                        '<td class="px-5 py-4 whitespace-nowrap">' +
+                            '<div class="text-xs font-semibold text-slate-600">' + escapeHtml(c.packageName) + '</div>' +
+                            '<div class="text-sm font-bold text-slate-900">' + formatRp(c.price) + '</div>' +
+                        '</td>' +
+                        '<td class="px-5 py-4 whitespace-nowrap">' + badge + '</td>' +
+                        '<td class="px-5 py-4 text-right whitespace-nowrap">' +
+                            '<div class="inline-flex items-center gap-1.5">' +
+                                mainBtn +
+                                (isAdminUser()
+                                    ? '<button type="button" onclick="window.openEditCustomerModal(\'' + escapeHtml(c.id) + '\')" class="p-1.5 text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors cursor-pointer" title="Edit"><i data-lucide="pencil" class="w-4 h-4"></i></button>' +
+                                      '<button type="button" onclick="window.openDeleteModal(\'' + escapeHtml(c.id) + '\')" class="p-1.5 text-red-600 bg-red-50 hover:bg-red-100 rounded-lg transition-colors cursor-pointer" title="Hapus"><i data-lucide="trash-2" class="w-4 h-4"></i></button>'
+                                    : '') +
+                            '</div>' +
+                        '</td>' +
+                    '</tr>';
+                }).join('');
+                refreshIcons();
+            };
+
+            // ================= TAB 2: RIWAYAT PEMBAYARAN =================
+            function populateHistoryMonthFilter() {
+                var sel = document.getElementById('historyMonthFilter');
+                if (!sel) return;
+                var prev = sel.value || 'all';
+                var months = getAvailableMonthsYM();
+                sel.innerHTML = '<option value="all">Semua Bulan</option>' +
+                    months.map(function (ym) {
+                        return '<option value="' + escapeHtml(ym) + '">' + escapeHtml(formatBillingMonthID(ym)) + '</option>';
+                    }).join('');
+                if (prev === 'all' || months.indexOf(prev) !== -1) sel.value = prev;
+            }
+
+            window.renderHistory = function () {
+                populateHistoryMonthFilter();
+                var tbody = document.getElementById('historyTableBody');
+                var empty = document.getElementById('emptyHistoryState');
+                var q = (document.getElementById('historySearchInput').value || '').toLowerCase().trim();
+                var selectedYM = document.getElementById('historyMonthFilter').value;
+
+                var list = payments.filter(function (tx) {
+                    var matchM = selectedYM === 'all' || tx.billingMonth === selectedYM;
+                    var matchQ = !q ||
+                        String(tx.id).toLowerCase().indexOf(q) !== -1 ||
+                        String(tx.customerName).toLowerCase().indexOf(q) !== -1 ||
+                        String(tx.packageName).toLowerCase().indexOf(q) !== -1 ||
+                        String(tx.method).toLowerCase().indexOf(q) !== -1;
+                    return matchM && matchQ;
+                }).slice().reverse();
+
+                if (list.length === 0) {
+                    tbody.innerHTML = '';
+                    empty.classList.remove('hidden');
+                    return;
+                }
+
+                empty.classList.add('hidden');
+                tbody.innerHTML = list.map(function (tx) {
+                    return '<tr class="hover:bg-slate-50/80 transition-colors">' +
+                        '<td class="px-5 py-4 text-xs text-slate-600 whitespace-nowrap">' + escapeHtml(formatPaidAtID(tx.paidAt)) + '</td>' +
+                        '<td class="px-5 py-4 font-mono text-xs font-semibold text-slate-700 whitespace-nowrap">' + escapeHtml(tx.id) + '</td>' +
+                        '<td class="px-5 py-4 font-semibold text-slate-900">' + escapeHtml(tx.customerName) + '</td>' +
+                        '<td class="px-5 py-4 text-xs text-slate-700 whitespace-nowrap">' + escapeHtml(tx.packageName) + '</td>' +
+                        '<td class="px-5 py-4 font-bold text-emerald-600 whitespace-nowrap">' + formatRp(tx.amount) + '</td>' +
+                        '<td class="px-5 py-4 whitespace-nowrap"><span class="px-2.5 py-1 text-xs font-medium rounded-lg bg-blue-50 text-blue-700">' + escapeHtml(tx.method) + '</span></td>' +
+                        '<td class="px-5 py-4 text-xs font-medium text-slate-600 whitespace-nowrap">' + escapeHtml(formatBillingMonthID(tx.billingMonth)) + '</td>' +
+                        '<td class="px-5 py-4 text-right whitespace-nowrap">' +
+                            '<button type="button" onclick="window.openReceiptByTxId(\'' + escapeHtml(tx.id) + '\')" class="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors cursor-pointer">' +
+                                '<i data-lucide="printer" class="w-3.5 h-3.5"></i> Cetak Struk' +
+                            '</button>' +
+                        '</td>' +
+                    '</tr>';
+                }).join('');
+                refreshIcons();
+            };
+
+            // ================= TAB 3: REKAPAN BULANAN =================
+            function populateReportMonthSelector() {
+                var sel = document.getElementById('reportMonthSelector');
+                if (!sel) return;
+                var prev = sel.value;
+                var months = getAvailableMonthsYM();
+                sel.innerHTML = months.map(function (ym) {
+                    return '<option value="' + escapeHtml(ym) + '">' + escapeHtml(formatBillingMonthID(ym)) + '</option>';
+                }).join('');
+                sel.value = (prev && months.indexOf(prev) !== -1) ? prev : currentYM;
+            }
+
+            window.renderMonthlyReport = function () {
+                populateReportMonthSelector();
+                var selectedYM = document.getElementById('reportMonthSelector').value || currentYM;
+                document.getElementById('reportSubtitle').textContent = 'Periode Laporan: ' + formatBillingMonthID(selectedYM);
+
+                var monthTx = payments.filter(function (tx) { return tx.billingMonth === selectedYM; });
+                var totalRev = monthTx.reduce(function (s, tx) { return s + (Number(tx.amount) || 0); }, 0);
+
+                var activeCusts = customers.filter(function (c) { return c.status === 'Aktif'; });
+                var activeTotal = activeCusts.length;
+
+                var paidIdsMap = {};
+                monthTx.forEach(function (tx) { paidIdsMap[tx.customerId] = true; });
+                var paidActiveCount = activeCusts.filter(function (c) { return paidIdsMap[c.id]; }).length;
+                var unpaidActiveList = activeCusts.filter(function (c) { return !paidIdsMap[c.id]; });
+                var unpaidAmt = unpaidActiveList.reduce(function (s, c) { return s + (Number(c.price) || 0); }, 0);
+                var pct = activeTotal > 0 ? Math.round((paidActiveCount / activeTotal) * 100) : 0;
+
+                document.getElementById('repTotalRevenue').textContent = formatRp(totalRev);
+                document.getElementById('repTxCount').textContent = monthTx.length + ' transaksi lunas';
+                document.getElementById('repUnpaidAmount').textContent = formatRp(unpaidAmt);
+                document.getElementById('repUnpaidCount').textContent = unpaidActiveList.length + ' pelanggan belum bayar';
+                document.getElementById('repPaidVsActive').textContent = paidActiveCount + ' / ' + activeTotal;
+                document.getElementById('repPercentText').textContent = pct + '%';
+                document.getElementById('repPercentBar').style.width = pct + '%';
+                document.getElementById('repTargetHint').textContent = unpaidActiveList.length === 0
+                    ? 'Semua pelanggan aktif telah lunas!'
+                    : 'Masih ada ' + unpaidActiveList.length + ' tagihan menunggu';
+
+                // Breakdown metode pembayaran
+                var mTunai = { count: 0, amount: 0 };
+                var mTransfer = { count: 0, amount: 0 };
+                var mQris = { count: 0, amount: 0 };
+
+                monthTx.forEach(function (tx) {
+                    var amt = Number(tx.amount) || 0;
+                    var m = String(tx.method || '').toLowerCase();
+                    if (m.indexOf('tunai') !== -1) { mTunai.count++; mTunai.amount += amt; }
+                    else if (m.indexOf('transfer') !== -1) { mTransfer.count++; mTransfer.amount += amt; }
+                    else { mQris.count++; mQris.amount += amt; }
+                });
+
+                document.getElementById('methodTunaiCount').textContent = mTunai.count + ' trx';
+                document.getElementById('methodTunaiAmount').textContent = formatRp(mTunai.amount);
+                document.getElementById('methodTransferCount').textContent = mTransfer.count + ' trx';
+                document.getElementById('methodTransferAmount').textContent = formatRp(mTransfer.amount);
+                document.getElementById('methodQrisCount').textContent = mQris.count + ' trx';
+                document.getElementById('methodQrisAmount').textContent = formatRp(mQris.amount);
+
+                // Tabel Arsip Bulanan
+                var archiveMap = {};
+                var archiveMonths = [];
+                payments.forEach(function (tx) {
+                    var ym = tx.billingMonth || currentYM;
+                    if (!archiveMap[ym]) {
+                        archiveMap[ym] = { count: 0, total: 0 };
+                        archiveMonths.push(ym);
+                    }
+                    archiveMap[ym].count++;
+                    archiveMap[ym].total += (Number(tx.amount) || 0);
+                });
+                archiveMonths.sort().reverse();
+
+                var archiveTbody = document.getElementById('archiveTableBody');
+                if (archiveMonths.length === 0) {
+                    archiveTbody.innerHTML = '<tr><td colspan="4" class="px-5 py-8 text-center text-slate-400">Belum ada arsip transaksi bulanan.</td></tr>';
+                } else {
+                    archiveTbody.innerHTML = archiveMonths.map(function (ym) {
+                        var row = archiveMap[ym];
+                        var isSelected = ym === selectedYM;
+                        return '<tr class="hover:bg-slate-50/80 ' + (isSelected ? 'bg-blue-50/40' : '') + '">' +
+                            '<td class="px-5 py-3.5 font-semibold text-slate-900">' + escapeHtml(formatBillingMonthID(ym)) + (isSelected ? ' <span class="ml-2 text-[10px] font-bold uppercase px-1.5 py-0.5 bg-blue-100 text-blue-700 rounded">Aktif</span>' : '') + '</td>' +
+                            '<td class="px-5 py-3.5 text-slate-700">' + row.count + ' transaksi</td>' +
+                            '<td class="px-5 py-3.5 font-bold text-emerald-600">' + formatRp(row.total) + '</td>' +
+                            '<td class="px-5 py-3.5 text-right no-print">' +
+                                '<button type="button" onclick="window.selectReportMonth(\'' + escapeHtml(ym) + '\')" class="px-3 py-1.5 text-xs font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 rounded-lg transition-colors cursor-pointer">Lihat</button>' +
+                            '</td>' +
+                        '</tr>';
+                    }).join('');
+                }
+                refreshIcons();
+            };
+
+            window.selectReportMonth = function (ym) {
+                var sel = document.getElementById('reportMonthSelector');
+                if (sel) {
+                    sel.value = ym;
+                    window.renderMonthlyReport();
+                    var reportArea = document.getElementById('report-print-area');
+                    if (reportArea && typeof reportArea.scrollIntoView === 'function') {
+                        reportArea.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    }
+                    showToast('Menampilkan rekapan ' + formatBillingMonthID(ym), 'info');
+                }
+            };
+
+            // ================= EKSPOR CSV =================
+            function exportCSV(ymFilter) {
+                var rows = payments.filter(function (tx) {
+                    return ymFilter === 'all' || tx.billingMonth === ymFilter;
+                });
+                if (rows.length === 0) {
+                    showToast('Tidak ada data transaksi untuk diekspor.', 'info');
+                    return;
+                }
+                var header = ['Tanggal & Jam', 'ID Transaksi', 'ID Pelanggan', 'Nama Pelanggan', 'No. HP', 'Paket', 'Nominal', 'Metode', 'Bulan Tagihan'];
+                var lines = [header.join(',')];
+                rows.forEach(function (tx) {
+                    var cols = [
+                        formatPaidAtID(tx.paidAt),
+                        tx.id,
+                        tx.customerId,
+                        tx.customerName,
+                        tx.customerPhone || '',
+                        tx.packageName,
+                        tx.amount,
+                        tx.method,
+                        formatBillingMonthID(tx.billingMonth)
+                    ].map(function (v) {
+                        return '"' + String(v || '').replace(/"/g, '""') + '"';
+                    });
+                    lines.push(cols.join(','));
+                });
+
+                var blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+                var url = URL.createObjectURL(blob);
+                var safeName = ymFilter === 'all' ? 'semua_bulan' : ymFilter;
+                var a = document.createElement('a');
+                a.href = url;
+                a.download = 'jawara_net_rekap_' + safeName + '.csv';
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+                showToast('File CSV berhasil diunduh!', 'success');
+            }
+
+            window.exportCSVFromHistory = function () {
+                exportCSV(document.getElementById('historyMonthFilter').value || 'all');
+            };
+
+            window.exportCSVFromReport = function () {
+                exportCSV(document.getElementById('reportMonthSelector').value || currentYM);
+            };
+
+            window.printMonthlyReport = function () {
+                document.body.classList.remove('printing-receipt');
+                document.body.classList.add('printing-report');
+                try {
+                    window.print();
+                } catch (e) {
+                    showToast('Cetak laporan dibatasi pada preview ini.', 'info');
+                }
+                setTimeout(function () {
+                    document.body.classList.remove('printing-report');
+                }, 500);
+            };
+
+            // ================= MODAL: TAMBAH / EDIT PELANGGAN =================
+            window.syncPackagePrice = function () {
+                var sel = document.getElementById('custPackage');
+                var opt = sel.options[sel.selectedIndex];
+                if (opt && opt.getAttribute('data-price')) {
+                    document.getElementById('custPrice').value = opt.getAttribute('data-price');
+                }
+            };
+
+            window.openAddCustomerModal = function () {
+                document.getElementById('customerForm').reset();
+                document.getElementById('editCustomerId').value = '';
+                document.getElementById('customerModalTitle').textContent = 'Tambah Pelanggan Baru';
+                document.getElementById('btnSaveCustomer').textContent = 'Simpan Pelanggan';
+                document.getElementById('custStatus').value = 'Aktif';
+                window.syncPackagePrice();
+                var m = document.getElementById('customerModal');
+                m.classList.remove('hidden');
+                m.classList.add('flex');
+                refreshIcons();
+            };
+
+            window.openEditCustomerModal = function (id) {
+                var c = customers.find(function (x) { return x.id === id; });
+                if (!c) return;
+                document.getElementById('editCustomerId').value = c.id;
+                document.getElementById('customerModalTitle').textContent = 'Edit Data Pelanggan';
+                document.getElementById('btnSaveCustomer').textContent = 'Simpan Perubahan';
+                document.getElementById('custName').value = c.name;
+                document.getElementById('custPhone').value = c.phone || '';
+                document.getElementById('custPackage').value = c.packageName;
+                document.getElementById('custPrice').value = c.price;
+                document.getElementById('custStatus').value = c.status || 'Aktif';
+                var m = document.getElementById('customerModal');
+                m.classList.remove('hidden');
+                m.classList.add('flex');
+                refreshIcons();
+            };
+
+            window.closeCustomerModal = function () {
+                var m = document.getElementById('customerModal');
+                m.classList.add('hidden');
+                m.classList.remove('flex');
+            };
+
+            window.handleSaveCustomer = function (e) {
+                e.preventDefault();
+                var editId = document.getElementById('editCustomerId').value;
+                var name = document.getElementById('custName').value.trim();
+                var phone = document.getElementById('custPhone').value.trim();
+                var pkg = document.getElementById('custPackage').value;
+                var price = parseInt(document.getElementById('custPrice').value, 10) || 150000;
+                var status = document.getElementById('custStatus').value;
+
+                if (!name) {
+                    showToast('Nama pelanggan wajib diisi.', 'error');
+                    return;
+                }
+
+                if (editId) {
+                    var target = customers.find(function (x) { return x.id === editId; });
+                    if (target) {
+                        target.name = name;
+                        target.phone = phone;
+                        target.packageName = pkg;
+                        target.price = price;
+                        target.status = status;
+                        saveData();
+                        updateAll();
+                        window.closeCustomerModal();
+                        showToast('Data pelanggan berhasil diperbarui.', 'success');
+                    }
+                } else {
+                    var newId = 'JN-' + String(1001 + customers.length + Math.floor(Math.random() * 90));
+                    customers.unshift({
+                        id: newId,
+                        name: name,
+                        phone: phone,
+                        packageName: pkg,
+                        price: price,
+                        status: status
+                    });
+                    saveData();
+                    updateAll();
+                    window.closeCustomerModal();
+                    showToast('Pelanggan ' + name + ' berhasil ditambahkan.', 'success');
+                }
+            };
+
+            // ================= MODAL: HAPUS PELANGGAN =================
+            window.openDeleteModal = function (id) {
+                var c = customers.find(function (x) { return x.id === id; });
+                if (!c) return;
+                pendingDeleteCustomerId = id;
+                document.getElementById('deleteModalText').textContent =
+                    'Apakah Anda yakin ingin menghapus pelanggan "' + c.name + '" (' + c.id + ')? Tindakan ini tidak dapat dibatalkan.';
+                var m = document.getElementById('deleteModal');
+                m.classList.remove('hidden');
+                m.classList.add('flex');
+                refreshIcons();
+            };
+
+            window.closeDeleteModal = function () {
+                pendingDeleteCustomerId = null;
+                var m = document.getElementById('deleteModal');
+                m.classList.add('hidden');
+                m.classList.remove('flex');
+            };
+
+            window.confirmDeleteCustomer = function () {
+                if (!pendingDeleteCustomerId) return;
+                var target = customers.find(function (x) { return x.id === pendingDeleteCustomerId; });
+                customers = customers.filter(function (x) { return x.id !== pendingDeleteCustomerId; });
+                saveData();
+                updateAll();
+                window.closeDeleteModal();
+                showToast('Pelanggan ' + (target ? target.name : '') + ' berhasil dihapus.', 'success');
+            };
+
+            // ================= MODAL: KONFIRMASI PEMBAYARAN =================
+            window.openPayModal = function (customerId) {
+                var c = customers.find(function (x) { return x.id === customerId; });
+                if (!c) return;
+                activePayCustomerId = customerId;
+                document.getElementById('payCustId').textContent = c.id;
+                document.getElementById('payCustName').textContent = c.name;
+                document.getElementById('payCustPhone').textContent = c.phone || '-';
+                document.getElementById('payCustPkg').textContent = c.packageName;
+                document.getElementById('payAmountInput').value = c.price;
+
+                var sel = document.getElementById('payBillingMonth');
+                sel.innerHTML = getMonthOptionsYM().map(function (ym) {
+                    return '<option value="' + escapeHtml(ym) + '"' + (ym === currentYM ? ' selected' : '') + '>' + escapeHtml(formatBillingMonthID(ym)) + '</option>';
+                }).join('');
+
+                var m = document.getElementById('payModal');
+                m.classList.remove('hidden');
+                m.classList.add('flex');
+                refreshIcons();
+            };
+
+            window.closePayModal = function () {
+                activePayCustomerId = null;
+                var m = document.getElementById('payModal');
+                m.classList.add('hidden');
+                m.classList.remove('flex');
+            };
+
+            function syncToGoogleSheets(tx) {
+                if (!settings.syncEnabled || !settings.scriptUrl) return;
+                fetch(settings.scriptUrl, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(tx)
+                }).then(function () {
+                    showToast('Tersinkron ke Google Sheets!', 'success');
+                }).catch(function () {
+                    showToast('Gagal kirim ke Google Sheets (tersimpan lokal).', 'error');
+                });
+            }
+
+            window.confirmPayment = function () {
+                var c = customers.find(function (x) { return x.id === activePayCustomerId; });
+                if (!c) return;
+
+                var methodEl = document.querySelector('input[name="paymentMethod"]:checked');
+                var method = methodEl ? methodEl.value : 'Tunai';
+                var billingMonth = document.getElementById('payBillingMonth').value || currentYM;
+                var amount = parseInt(document.getElementById('payAmountInput').value, 10);
+
+                if (!amount || amount <= 0) {
+                    showToast('Nominal pembayaran tidak valid.', 'error');
+                    return;
+                }
+
+                var now = new Date();
+                var ymCompact = billingMonth.replace('-', '');
+                var seq = String(payments.length + 1).padStart(3, '0');
+                var newTx = {
+                    id: 'TRX-' + ymCompact + '-' + seq,
+                    customerId: c.id,
+                    customerName: c.name,
+                    customerPhone: c.phone || '-',
+                    packageName: c.packageName,
+                    amount: amount,
+                    method: method,
+                    billingMonth: billingMonth,
+                    paidAt: now.toISOString()
+                };
+
+                payments.push(newTx);
+                saveData();
+                updateAll();
+                window.closePayModal();
+                showToast('Pembayaran ' + c.name + ' dikonfirmasi!', 'success');
+                syncToGoogleSheets(newTx);
+
+                // Langsung buka struk berdasarkan ID transaksi yang baru saja dibuat
+                window.openReceiptByTxId(newTx.id);
+            };
+
+            // ================= FUNGSI SINKRONISASI STRUK (100% AKURAT) =================
+            function renderReceipt(tx) {
+                if (!tx) return;
+                document.getElementById('recTxId').textContent = tx.id;
+                document.getElementById('recPaidAt').textContent = formatPaidAtID(tx.paidAt);
+                document.getElementById('recCustName').textContent = tx.customerName;
+                document.getElementById('recCustPhone').textContent = tx.customerPhone || '-';
+                document.getElementById('recPkg').textContent = tx.packageName;
+                document.getElementById('recMonth').textContent = formatBillingMonthID(tx.billingMonth);
+                document.getElementById('recMethod').textContent = tx.method;
+                document.getElementById('recAmount').textContent = formatRp(tx.amount);
+                document.getElementById('recStatusBadge').textContent = 'STATUS: LUNAS';
+            }
+
+            window.openReceiptByTxId = function (txId) {
+                var tx = payments.find(function (p) { return p.id === txId; });
+                if (!tx) {
+                    showToast('Data transaksi tidak ditemukan.', 'error');
+                    return;
+                }
+                window.currentReceiptTx = tx;
+                renderReceipt(tx);
+
+                var m = document.getElementById('receiptModal');
+                m.classList.remove('hidden');
+                m.classList.add('flex');
+                refreshIcons();
+            };
+
+            window.closeReceiptModal = function () {
+                var m = document.getElementById('receiptModal');
+                m.classList.add('hidden');
+                m.classList.remove('flex');
+            };
+
+            window.printReceipt = function () {
+                var tx = window.currentReceiptTx;
+                if (!tx) {
+                    showToast('Tidak ada transaksi yang dipilih.', 'error');
+                    return;
+                }
+                // Selalu render ulang data transaksi terbaru
+                renderReceipt(tx);
+
+                var receiptHtml = '<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8">' +
+                    '<title>Struk ' + escapeHtml(tx.id) + ' - Jawara Net</title>' +
+                    '<style>' +
+                    '@page { size: 80mm auto; margin: 0; }' +
+                    'body { font-family: monospace, sans-serif; width: 76mm; margin: 0 auto; padding: 8px; color: #000; background: #fff; font-size: 12px; }' +
+                    '.center { text-align: center; }' +
+                    '.line { border-top: 1px dashed #000; margin: 8px 0; }' +
+                    '.row { display: flex; justify-content: space-between; margin: 3px 0; gap: 6px; }' +
+                    '.total { display: flex; justify-content: space-between; font-size: 14px; font-weight: bold; margin: 6px 0; }' +
+                    '.badge { text-align: center; font-weight: bold; border: 1px solid #000; padding: 4px; margin-top: 8px; }' +
+                    '</style></head><body>' +
+                    '<div class="center"><h2 style="margin:0;font-size:16px;">JAWARA NET</h2>' +
+                    '<p style="margin:2px 0 0;font-size:11px;">By: Pt Data Buana Nusantara</p></div>' +
+                    '<div class="line"></div>' +
+                    '<div class="row"><span>ID Transaksi</span><span>' + escapeHtml(tx.id) + '</span></div>' +
+                    '<div class="row"><span>Tanggal</span><span>' + escapeHtml(formatPaidAtID(tx.paidAt)) + '</span></div>' +
+                    '<div class="row"><span>Nama</span><span><strong>' + escapeHtml(tx.customerName) + '</strong></span></div>' +
+                    '<div class="row"><span>No. HP</span><span>' + escapeHtml(tx.customerPhone || '-') + '</span></div>' +
+                    '<div class="row"><span>Paket</span><span>' + escapeHtml(tx.packageName) + '</span></div>' +
+                    '<div class="row"><span>Bulan</span><span>' + escapeHtml(formatBillingMonthID(tx.billingMonth)) + '</span></div>' +
+                    '<div class="row"><span>Metode</span><span>' + escapeHtml(tx.method) + '</span></div>' +
+                    '<div class="line"></div>' +
+                    '<div class="total"><span>TOTAL</span><span>' + escapeHtml(formatRp(tx.amount)) + '</span></div>' +
+                    '<div class="badge">STATUS: LUNAS</div>' +
+                    '<p class="center" style="font-size:10px;margin-top:10px;">Terima kasih atas pembayaran Anda.</p>' +
+                    '</body></html>';
+
+                // Gunakan hidden iframe agar cetak lebih stabil di browser & printer thermal
+                try {
+                    var oldFrame = document.getElementById('printReceiptFrame');
+                    if (oldFrame) oldFrame.parentNode.removeChild(oldFrame);
+
+                    var iframe = document.createElement('iframe');
+                    iframe.id = 'printReceiptFrame';
+                    iframe.style.position = 'fixed';
+                    iframe.style.right = '0';
+                    iframe.style.bottom = '0';
+                    iframe.style.width = '0';
+                    iframe.style.height = '0';
+                    iframe.style.border = '0';
+                    document.body.appendChild(iframe);
+
+                    var doc = iframe.contentWindow.document;
+                    doc.open();
+                    doc.write(receiptHtml);
+                    doc.close();
+
+                    setTimeout(function () {
+                        try {
+                            iframe.contentWindow.focus();
+                            iframe.contentWindow.print();
+                        } catch (err) {
+                            showToast('Browser preview memblokir print. Silakan klik "Download Struk" lalu cetak dari file tersebut.', 'info');
+                        }
+                    }, 300);
+                } catch (e) {
+                    showToast('Browser preview memblokir print. Silakan klik "Download Struk".', 'info');
+                }
+            };
+
+            window.downloadReceipt = function () {
+                var tx = window.currentReceiptTx;
+                if (!tx) {
+                    showToast('Tidak ada transaksi yang dipilih.', 'error');
+                    return;
+                }
+                var html = '<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8">' +
+                    '<meta name="viewport" content="width=device-width, initial-scale=1.0">' +
+                    '<title>Struk ' + escapeHtml(tx.id) + ' - Jawara Net</title>' +
+                    '<style>' +
+                    '@page { size: 80mm auto; margin: 0; }' +
+                    'body { font-family: monospace, sans-serif; width: 76mm; margin: 16px auto; padding: 12px; color: #000; background: #fff; font-size: 12px; border: 1px dashed #ccc; }' +
+                    '.center { text-align: center; }' +
+                    '.line { border-top: 1px dashed #000; margin: 8px 0; }' +
+                    '.row { display: flex; justify-content: space-between; margin: 4px 0; gap: 6px; }' +
+                    '.total { display: flex; justify-content: space-between; font-size: 14px; font-weight: bold; margin: 6px 0; }' +
+                    '.badge { text-align: center; font-weight: bold; border: 1px solid #000; padding: 4px; margin-top: 8px; }' +
+                    '.btn-print { display: block; width: 100%; margin-top: 12px; padding: 8px; background: #2563eb; color: #fff; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; }' +
+                    '@media print { .btn-print { display: none; } body { border: none; margin: 0 auto; } }' +
+                    '</style></head><body>' +
+                    '<div class="center"><h2 style="margin:0;font-size:16px;">JAWARA NET</h2>' +
+                    '<p style="margin:2px 0 0;font-size:11px;">By: Pt Data Buana Nusantara</p></div>' +
+                    '<div class="line"></div>' +
+                    '<div class="row"><span>ID Transaksi</span><span>' + escapeHtml(tx.id) + '</span></div>' +
+                    '<div class="row"><span>Tanggal</span><span>' + escapeHtml(formatPaidAtID(tx.paidAt)) + '</span></div>' +
+                    '<div class="row"><span>Nama</span><span><strong>' + escapeHtml(tx.customerName) + '</strong></span></div>' +
+                    '<div class="row"><span>No. HP</span><span>' + escapeHtml(tx.customerPhone || '-') + '</span></div>' +
+                    '<div class="row"><span>Paket</span><span>' + escapeHtml(tx.packageName) + '</span></div>' +
+                    '<div class="row"><span>Bulan</span><span>' + escapeHtml(formatBillingMonthID(tx.billingMonth)) + '</span></div>' +
+                    '<div class="row"><span>Metode</span><span>' + escapeHtml(tx.method) + '</span></div>' +
+                    '<div class="line"></div>' +
+                    '<div class="total"><span>TOTAL</span><span>' + escapeHtml(formatRp(tx.amount)) + '</span></div>' +
+                    '<div class="badge">STATUS: LUNAS</div>' +
+                    '<p class="center" style="font-size:10px;margin-top:10px;">Terima kasih atas pembayaran Anda.</p>' +
+                    '<button class="btn-print" onclick="window.print()">Cetak Struk</button>' +
+                    '</body></html>';
+
+                var blob = new Blob([html], { type: 'text/html;charset=utf-8;' });
+                var url = URL.createObjectURL(blob);
+                var a = document.createElement('a');
+                a.href = url;
+                a.download = 'struk_' + tx.id + '.html';
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+                showToast('Struk berhasil diunduh! Buka file lalu klik Cetak Struk.', 'success');
+            };
+
+            window.copyReceiptText = function () {
+                var tx = window.currentReceiptTx;
+                if (!tx) {
+                    showToast('Tidak ada transaksi yang dipilih.', 'error');
+                    return;
+                }
+                var text = [
+                    '*JAWARA NET*',
+                    '*By: Pt Data Buana Nusantara*',
+                    '--------------------------------',
+                    'ID Transaksi : ' + tx.id,
+                    'Tanggal      : ' + formatPaidAtID(tx.paidAt),
+                    'Nama         : ' + tx.customerName,
+                    'No. HP       : ' + (tx.customerPhone || '-'),
+                    'Paket        : ' + tx.packageName,
+                    'Bulan        : ' + formatBillingMonthID(tx.billingMonth),
+                    'Metode       : ' + tx.method,
+                    'Total Bayar  : ' + formatRp(tx.amount),
+                    'Status       : LUNAS',
+                    '--------------------------------',
+                    'Terima kasih telah melakukan pembayaran tepat waktu.'
+                ].join('\n');
+                copyToClipboard(text, 'Teks struk berhasil disalin untuk WhatsApp!');
+            };
+
+            window.sendReceiptToWhatsApp = function () {
+                var tx = window.currentReceiptTx;
+                if (!tx) {
+                    showToast('Tidak ada transaksi yang dipilih.', 'error');
+                    return;
+                }
+                var rawPhone = String(tx.customerPhone || '').replace(/\D/g, '');
+                if (!rawPhone || rawPhone.length < 8) {
+                    showToast('Nomor HP/WhatsApp pelanggan tidak valid.', 'error');
+                    return;
+                }
+                var waPhone = rawPhone;
+                if (waPhone.indexOf('0') === 0) {
+                    waPhone = '62' + waPhone.substring(1);
+                } else if (waPhone.indexOf('8') === 0) {
+                    waPhone = '62' + waPhone;
+                }
+
+                var text = [
+                    '*JAWARA NET*',
+                    '*By: Pt Data Buana Nusantara*',
+                    '--------------------------------',
+                    'ID Transaksi : ' + tx.id,
+                    'Tanggal      : ' + formatPaidAtID(tx.paidAt),
+                    'Nama         : ' + tx.customerName,
+                    'No. HP       : ' + (tx.customerPhone || '-'),
+                    'Paket        : ' + tx.packageName,
+                    'Bulan        : ' + formatBillingMonthID(tx.billingMonth),
+                    'Metode       : ' + tx.method,
+                    'Total Bayar  : ' + formatRp(tx.amount),
+                    'Status       : LUNAS',
+                    '--------------------------------',
+                    'Terima kasih telah melakukan pembayaran tepat waktu.'
+                ].join('\n');
+
+                var waUrl = 'https://wa.me/' + waPhone + '?text=' + encodeURIComponent(text);
+                window.open(waUrl, '_blank', 'noopener,noreferrer');
+            };
+
+            window.handleLogout = function () {
+                try {
+                    sessionStorage.removeItem(SESSION_LOGGED_IN);
+                    sessionStorage.removeItem(SESSION_CURRENT_USER);
+                } catch (e) {}
+                checkAuthStatus();
+                showToast('Anda telah keluar dari sesi.', 'info');
+            };
+
+            function getAppUsers() {
+                try {
+                    var raw = localStorage.getItem(STORAGE_USERS);
+                    if (raw) {
+                        var parsed = JSON.parse(raw);
+                        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+                    }
+                } catch (e) {}
+                var defaultCreds = getAdminCredentials();
+                return [{ username: defaultCreds.username, password: defaultCreds.password, role: 'admin' }];
+            }
+
+            function saveAppUsers(list) {
+                try {
+                    localStorage.setItem(STORAGE_USERS, JSON.stringify(list));
+                } catch (e) {}
+            }
+
+            function getCurrentUser() {
+                try {
+                    var raw = sessionStorage.getItem(SESSION_CURRENT_USER);
+                    if (raw) return JSON.parse(raw);
+                } catch (e) {}
+                return null;
+            }
+
+            function isAdminUser() {
+                var u = getCurrentUser();
+                return !u || u.role === 'admin';
+            }
+
+            function applyRolePermissions() {
+                var admin = isAdminUser();
+                var btnSettings = document.getElementById('btnSettings');
+                var btnAddCustomer = document.getElementById('btnAddCustomer');
+                if (btnSettings) btnSettings.classList.toggle('hidden', !admin);
+                if (btnAddCustomer) btnAddCustomer.classList.toggle('hidden', !admin);
+            }
+
+            window.renderUsersList = function () {
+                var container = document.getElementById('usersListContainer');
+                if (!container) return;
+                var users = getAppUsers();
+                var current = getCurrentUser();
+                container.innerHTML = users.map(function (u) {
+                    var isCurrent = current && current.username === u.username;
+                    var roleBadge = u.role === 'admin'
+                        ? '<span class="px-2 py-0.5 text-[10px] font-bold uppercase bg-blue-50 text-blue-700 rounded">Admin</span>'
+                        : '<span class="px-2 py-0.5 text-[10px] font-bold uppercase bg-emerald-50 text-emerald-700 rounded">Kasir/Teknisi</span>';
+                    return '<div class="flex items-center justify-between px-3 py-2 text-xs">' +
+                        '<div class="flex items-center gap-2">' +
+                            '<span class="font-semibold text-slate-800">' + escapeHtml(u.username) + '</span>' +
+                            roleBadge +
+                            (isCurrent ? '<span class="text-[10px] text-slate-400">(Anda)</span>' : '') +
+                        '</div>' +
+                        (isCurrent || users.length <= 1
+                            ? '<span class="text-[10px] text-slate-300">-</span>'
+                            : '<button type="button" onclick="window.deleteAppUser(\'' + escapeHtml(u.username) + '\')" class="text-red-600 hover:text-red-800 font-semibold cursor-pointer">Hapus</button>') +
+                    '</div>';
+                }).join('');
+            };
+
+            window.addAppUser = function () {
+                var username = (document.getElementById('newUserUsername').value || '').trim();
+                var password = document.getElementById('newUserPassword').value || '';
+                var role = document.getElementById('newUserRole').value || 'kasir';
+                var statusEl = document.getElementById('userManageStatus');
+
+                if (!username || password.length < 4) {
+                    statusEl.textContent = 'Username wajib diisi & password min. 4 karakter.';
+                    statusEl.className = 'text-[11px] text-red-600 font-medium';
+                    return;
+                }
+                var users = getAppUsers();
+                if (users.some(function (u) { return u.username.toLowerCase() === username.toLowerCase(); })) {
+                    statusEl.textContent = 'Username sudah digunakan!';
+                    statusEl.className = 'text-[11px] text-red-600 font-medium';
+                    return;
+                }
+                users.push({ username: username, password: password, role: role });
+                saveAppUsers(users);
+                document.getElementById('newUserUsername').value = '';
+                document.getElementById('newUserPassword').value = '';
+                statusEl.textContent = 'User "' + username + '" berhasil ditambahkan!';
+                statusEl.className = 'text-[11px] text-emerald-600 font-medium';
+                window.renderUsersList();
+                showToast('User baru berhasil ditambahkan!', 'success');
+            };
+
+            window.deleteAppUser = function (username) {
+                var users = getAppUsers().filter(function (u) { return u.username !== username; });
+                saveAppUsers(users);
+                window.renderUsersList();
+                showToast('User "' + username + '" dihapus.', 'info');
+            };
+
+            function getAdminCredentials() {
+                try {
+                    var raw = localStorage.getItem(STORAGE_ADMIN_CREDS);
+                    if (raw) {
+                        var parsed = JSON.parse(raw);
+                        if (parsed && parsed.username && parsed.password) return parsed;
+                    }
+                } catch (e) {}
+                return { username: 'admin', password: 'jawaranet' };
+            }
+
+            function checkAuthStatus() {
+                var loginScreen = document.getElementById('login-screen');
+                var isLoggedIn = false;
+                try {
+                    isLoggedIn = sessionStorage.getItem(SESSION_LOGGED_IN) === 'true';
+                } catch (e) {}
+                if (loginScreen) {
+                    if (isLoggedIn) {
+                        loginScreen.classList.add('hidden');
+                        loginScreen.classList.remove('flex');
+                        applyRolePermissions();
+                        window.renderUsersList();
+                    } else {
+                        loginScreen.classList.remove('hidden');
+                        loginScreen.classList.add('flex');
+                    }
+                }
+            }
+
+            window.toggleLoginPassword = function () {
+                var input = document.getElementById('loginPassword');
+                var icon = document.getElementById('loginEyeIcon');
+                if (!input) return;
+                if (input.type === 'password') {
+                    input.type = 'text';
+                    if (icon) icon.setAttribute('data-lucide', 'eye-off');
+                } else {
+                    input.type = 'password';
+                    if (icon) icon.setAttribute('data-lucide', 'eye');
+                }
+                refreshIcons();
+            };
+
+            window.handleLogin = function (e) {
+                e.preventDefault();
+                var user = (document.getElementById('loginUsername').value || '').trim();
+                var pass = document.getElementById('loginPassword').value || '';
+                var errBox = document.getElementById('loginError');
+                var users = getAppUsers();
+                var matched = users.find(function (u) {
+                    return u.username === user && u.password === pass;
+                });
+
+                if (matched) {
+                    try {
+                        sessionStorage.setItem(SESSION_LOGGED_IN, 'true');
+                        sessionStorage.setItem(SESSION_CURRENT_USER, JSON.stringify({
+                            username: matched.username,
+                            role: matched.role
+                        }));
+                    } catch (err) {}
+                    if (errBox) errBox.classList.add('hidden');
+                    checkAuthStatus();
+                    updateAll();
+                    showToast('Selamat datang, ' + matched.username + ' (' + matched.role + ')!', 'success');
+                } else {
+                    if (errBox) errBox.classList.remove('hidden');
+                }
+            };
+
+            window.updateAdminCredentials = function () {
+                var newUser = (document.getElementById('adminNewUsername').value || '').trim();
+                var oldPass = document.getElementById('adminOldPassword').value || '';
+                var newPass = document.getElementById('adminNewPassword').value || '';
+                var statusEl = document.getElementById('adminCredStatus');
+                var creds = getAdminCredentials();
+
+                if (!newUser) {
+                    statusEl.textContent = 'Username tidak boleh kosong.';
+                    statusEl.className = 'text-[11px] text-red-600 font-medium';
+                    return;
+                }
+                if (oldPass !== creds.password) {
+                    statusEl.textContent = 'Password lama tidak sesuai!';
+                    statusEl.className = 'text-[11px] text-red-600 font-medium';
+                    return;
+                }
+
+                var updated = {
+                    username: newUser,
+                    password: newPass ? newPass : creds.password
+                };
+                try {
+                    localStorage.setItem(STORAGE_ADMIN_CREDS, JSON.stringify(updated));
+                    document.getElementById('adminOldPassword').value = '';
+                    document.getElementById('adminNewPassword').value = '';
+                    statusEl.textContent = 'Akun admin berhasil diperbarui!';
+                    statusEl.className = 'text-[11px] text-emerald-600 font-medium';
+                    showToast('Kredensial admin berhasil diperbarui!', 'success');
+                } catch (e) {
+                    statusEl.textContent = 'Gagal menyimpan kredensial.';
+                    statusEl.className = 'text-[11px] text-red-600 font-medium';
+                }
+            };
+
+            // ================= INISIALISASI =================
+            document.addEventListener('DOMContentLoaded', function () {
+                var snippet = document.getElementById('appsScriptSnippet');
+                if (snippet) snippet.textContent = APPS_SCRIPT_CODE;
+                loadData();
+                updateAll();
+                checkAuthStatus();
+                refreshIcons();
+
+                if ('serviceWorker' in navigator) {
+                    navigator.serviceWorker.register('sw.js').catch(function () {});
+                }
+            });
+        })();
+    </script>
+</body>
+</html>
